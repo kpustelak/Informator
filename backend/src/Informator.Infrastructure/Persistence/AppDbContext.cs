@@ -5,16 +5,27 @@ namespace Informator.Infrastructure.Persistence;
 
 public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options)
 {
-    public DbSet<ContentEntry> ContentEntries => Set<ContentEntry>();
+    public DbSet<User> Users => Set<User>();
+    public DbSet<Workspace> Workspaces => Set<Workspace>();
+    public DbSet<UserWorkspaceRole> UserWorkspaceRoles => Set<UserWorkspaceRole>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.Entity<ContentEntry>(e =>
+        modelBuilder.Entity<User>(e =>
         {
-            e.HasIndex(x => new { x.WorkspaceId, x.Key }).IsUnique();
-            e.Property(x => x.Key).HasMaxLength(200);
-            e.Property(x => x.ValueJson).HasColumnType("jsonb");
-            e.Property(x => x.Type).HasConversion<string>();
+            e.Property(x => x.Email).HasMaxLength(254);
+            e.HasIndex(x => x.Email).IsUnique();
+        });
+
+        modelBuilder.Entity<Workspace>(e =>
+        {
+            e.Property(x => x.Name).HasMaxLength(40);
+        });
+
+        modelBuilder.Entity<UserWorkspaceRole>(e =>
+        {
+            e.HasIndex(x => new { x.UserId, x.WorkspaceId }).IsUnique();
+            e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
         });
     }
 }
