@@ -1,20 +1,32 @@
+using Informator.Application.Common.Errors;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace Informator.Api.ExceptionHandling;
 
 public sealed partial class GlobalExceptionHandler(
-    IProblemDetailsService problemDetailsService,  ILogger<GlobalExceptionHandler> logger) : IExceptionHandler
+    IProblemDetailsService problemDetailsService,
+    ILogger<GlobalExceptionHandler> logger,
+    IHostEnvironment environment) : IExceptionHandler
 {
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
-        CancellationToken cancellationToken
-        )
+        CancellationToken cancellationToken)
     {
         var (statusCode, title) = MapException(exception);
-        LogUnhandledException(logger, exception, httpContext.Request.Path);
+        var path = httpContext.Request.Path;
 
+        if (statusCode >= StatusCodes.Status500InternalServerError)
+        {
+            LogServerError(logger, exception, path);
+        }
+        else
+        {
+            LogClientError(logger, statusCode, path, exception.Message);
+        }
 
         httpContext.Response.StatusCode = statusCode;
 
@@ -22,36 +34,53 @@ public sealed partial class GlobalExceptionHandler(
         {
             Status = statusCode,
             Title = title,
-            Instance = httpContext.Request.Path,
-            Detail = GetSafeErrorMessage(exception, httpContext)
+            Instance = path,
+            Detail = GetSafeDetail(exception, statusCode)
         };
 
         return await problemDetailsService.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = httpContext,
-            ProblemDetails = problemDetails
+            ProblemDetails = problemDetails,
+            Exception = exception
         });
     }
 
     private static (int StatusCode, string Title) MapException(Exception exception) => exception switch
     {
-        AppException appEx => ((int)appEx.StatusCode, appEx.Message),
+        AppException appException => appException.Type switch
+        {
+            ErrorType.Validation => (StatusCodes.Status400BadRequest, "Validation failed"),
+            ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Unauthorized"),
+            ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Forbidden"),
+            ErrorType.NotFound => (StatusCodes.Status404NotFound, "Resource not found"),
+            ErrorType.Conflict => (StatusCodes.Status409Conflict, "Conflict"),
+            _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
+        },
+        DbUpdateException { InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } }
+            => (StatusCodes.Status409Conflict, "Conflict"),
         _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred")
     };
 
 
-    private static string? GetSafeErrorMessage(Exception exception, HttpContext context)
+    private string? GetSafeDetail(Exception exception, int statusCode)
     {
-        var env = context.RequestServices.GetRequiredService<IHostEnvironment>();
-        if (env.IsDevelopment())
+        if (exception is AppException)
         {
             return exception.Message;
         }
 
-        return exception is AppException ? exception.Message : null;
+        if (statusCode == StatusCodes.Status409Conflict)
+        {
+            return "The resource already exists.";
+        }
+
+        return environment.IsDevelopment() ? exception.Message : null;
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception for {Path}")]
-    private static partial void LogUnhandledException(ILogger logger, Exception exception, PathString path);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Request to {Path} failed with {StatusCode}: {Reason}")]
+    private static partial void LogClientError(ILogger logger, int statusCode, PathString path, string reason);
 
+    [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled exception for {Path}")]
+    private static partial void LogServerError(ILogger logger, Exception exception, PathString path);
 }
