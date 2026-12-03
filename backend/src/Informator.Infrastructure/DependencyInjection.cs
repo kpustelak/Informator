@@ -1,5 +1,9 @@
+using Informator.Application.Common.Security;
 using Informator.Application.Users;
+using Informator.Domain.Entities;
 using Informator.Infrastructure.Persistence;
+using Informator.Infrastructure.Security;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,6 +16,9 @@ public static class DependencyInjection
     {
         services.AddDbContext<AppDbContext>(o => o.UseNpgsql(config.GetConnectionString("Postgres")));
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+        services.AddScoped<IIdentityPasswordHasher, IdentityPasswordHasher>();
+
         return services;
     }
 }

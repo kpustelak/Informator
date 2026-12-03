@@ -7,7 +7,7 @@ using Informator.Domain.Entities;
 
 namespace Informator.Application.Auth;
 
-public class AuthService(IValidator<RegisterUserCommand> validator, IUserRepository userRepository, IPasswordHasher passwordHasher)
+public class AuthService(IValidator<RegisterUserCommand> validator, IUserRepository userRepository, IIdentityPasswordHasher identityPasswordHasher)
 {
     public async Task<RegisterUserResult> RegisterAsync(RegisterUserCommand request, CancellationToken ct)
     {
@@ -21,7 +21,7 @@ public class AuthService(IValidator<RegisterUserCommand> validator, IUserReposit
         User user = new User
         {
             Email = normalzedEmail,
-            PasswordHash = passwordHasher.Hash(request.Password)
+            PasswordHash = identityPasswordHasher.Hash(request.Password)
         };
 
         userRepository.AddUser(user);
