@@ -47,7 +47,7 @@ namespace Informator.Infrastructure.Persistence.Migrations
                     b.HasIndex("Email")
                         .IsUnique();
 
-                    b.ToTable("Users");
+                    b.ToTable("Users", (string)null);
                 });
 
             modelBuilder.Entity("Informator.Domain.Entities.UserWorkspaceRole", b =>
@@ -76,7 +76,7 @@ namespace Informator.Infrastructure.Persistence.Migrations
                     b.HasIndex("UserId", "WorkspaceId")
                         .IsUnique();
 
-                    b.ToTable("UserWorkspaceRoles");
+                    b.ToTable("UserWorkspaceRoles", (string)null);
                 });
 
             modelBuilder.Entity("Informator.Domain.Entities.Workspace", b =>
@@ -94,7 +94,7 @@ namespace Informator.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Workspaces");
+                    b.ToTable("Workspaces", (string)null);
                 });
 
             modelBuilder.Entity("Informator.Domain.Entities.UserWorkspaceRole", b =>
