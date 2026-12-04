@@ -2,6 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Informator.Application\Informator.Application.csproj" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 </Project>
