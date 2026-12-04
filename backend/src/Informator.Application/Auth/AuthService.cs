@@ -7,11 +7,15 @@ using Informator.Domain.Entities;
 
 namespace Informator.Application.Auth;
 
-public class AuthService(IValidator<RegisterUserCommand> validator, IUserRepository userRepository, IIdentityPasswordHasher identityPasswordHasher)
+public class AuthService(IValidator<RegisterUserCommand> registerValidator,
+                        IValidator<LoginCommand> loginValidator,
+                        IUserRepository userRepository,
+                        IIdentityPasswordHasher identityPasswordHasher,
+                        IJwtTokenGenerator jwtTokenGenerator)
 {
     public async Task<RegisterUserResult> RegisterAsync(RegisterUserCommand request, CancellationToken ct)
     {
-        ValidationResult result = validator.Validate(request);
+        ValidationResult result = registerValidator.Validate(request);
         if (result.IsValid == false) throw AppException.Validation(string.Join(Environment.NewLine, result.Errors.Select(x => x.ErrorMessage)));
 
         var normalzedEmail = request.Email.ToLowerInvariant().Trim();
@@ -28,5 +32,19 @@ public class AuthService(IValidator<RegisterUserCommand> validator, IUserReposit
         await userRepository.SaveChangesAsync(ct);
 
         return new RegisterUserResult(user.Id, user.Email);
+    }
+
+    public async Task<LoginResult> LoginAsync(LoginCommand request, CancellationToken ct)
+    {
+        ValidationResult result = loginValidator.Validate(request);
+        if (!result.IsValid) throw AppException.Validation(string.Join(Environment.NewLine, result.Errors.Select(x => x.ErrorMessage)));
+
+        var normalizedEmail = request.Email.ToLowerInvariant().Trim();
+
+        User? userToCheck = await userRepository.GetUserByEmailAsync(normalizedEmail, ct);
+        if( userToCheck == null ) throw AppException.Unauthorized("Invalid email or password.");
+        if(!identityPasswordHasher.Verify(userToCheck.PasswordHash, request.Password)) throw AppException.Unauthorized("Invalid email or password.");
+        var data = jwtTokenGenerator.Generate(userToCheck);
+        return new LoginResult(data.Token, data.ExpiresInMinutes );
     }
 }
