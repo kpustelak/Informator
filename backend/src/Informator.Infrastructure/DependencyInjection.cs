@@ -1,5 +1,6 @@
 using Informator.Application.Common.Security;
 using Informator.Application.Users;
+using Informator.Application.Workspaces;
 using Informator.Domain.Entities;
 using Informator.Infrastructure.Persistence;
 using Informator.Infrastructure.Security;
@@ -20,6 +21,7 @@ public static class DependencyInjection
         services.AddScoped<IIdentityPasswordHasher, IdentityPasswordHasher>();
         services.Configure<JwtOptions>(config.GetSection("Jwt"));
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
+        services.AddScoped<IWorkspaceRepository, WorkspaceRepository>();
 
         return services;
     }

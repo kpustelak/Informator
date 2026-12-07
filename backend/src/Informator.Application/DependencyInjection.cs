@@ -1,5 +1,6 @@
 using FluentValidation;
 using Informator.Application.Auth;
+using Informator.Application.Workspaces;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Informator.Application;

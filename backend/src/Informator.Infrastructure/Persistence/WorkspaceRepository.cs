@@ -16,23 +16,15 @@ public sealed class WorkspaceRepository(AppDbContext db) : IWorkspaceRepository
             .Include(x => x.Workspace)
             .ToListAsync(ct);
 
-    public Task<WorkspaceRole?> GetUserWorkspaceRoleAsync(int userId, int workspaceId, CancellationToken ct)
-    {
-        throw new NotImplementedException();
-    }
+    public Task<WorkspaceRole?> GetUserWorkspaceRoleAsync(int userId, int workspaceId, CancellationToken ct) =>
+        db.UserWorkspaceRoles
+            .Where(x => x.UserId == userId && x.WorkspaceId == workspaceId)
+            .Select(x => (WorkspaceRole?)x.Role)
+            .FirstOrDefaultAsync(ct);
 
-    public void AddWorkspace(Workspace workspace)
-    {
-        throw new NotImplementedException();
-    }
+    public void AddWorkspace(Workspace workspace) => db.Workspaces.Add(workspace);
 
-    public void DeleteWorkspace(Workspace workspace)
-    {
-        throw new NotImplementedException();
-    }
+    public void DeleteWorkspace(Workspace workspace) => db.Workspaces.Remove(workspace);
 
-    public Task SaveChangesAsync(CancellationToken ct)
-    {
-        throw new NotImplementedException();
-    }
+    public Task SaveChangesAsync(CancellationToken ct) => db.SaveChangesAsync(ct);
 }
