@@ -47,4 +47,12 @@ public class AuthService(IValidator<RegisterUserCommand> registerValidator,
         var data = jwtTokenGenerator.Generate(userToCheck);
         return new LoginResult(data.Token, data.ExpiresInMinutes );
     }
+
+    public async Task<MeResult> MeAsync(int id, CancellationToken ct)
+    {
+        User? user = await userRepository.GetUserAsync(id, ct);
+        if ( user == null ) throw AppException.Unauthorized("User not found.");
+
+        return new MeResult(user.Id, user.Email);
+    }
 }

@@ -22,8 +22,8 @@ public sealed class JwtTokenGenerator(IOptions<JwtOptions> options) : IJwtTokenG
             Expires = DateTime.UtcNow.AddMinutes(jwt.ExpiresMinutes),
             Subject = new ClaimsIdentity(
             [
-                new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString(CultureInfo.InvariantCulture)),
-                new Claim(JwtRegisteredClaimNames.Email, user.Email)
+                new Claim("Id", user.Id.ToString(CultureInfo.InvariantCulture)),
+                new Claim("Email", user.Email)
             ]),
             SigningCredentials = new SigningCredentials(
                 new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.Key)),
