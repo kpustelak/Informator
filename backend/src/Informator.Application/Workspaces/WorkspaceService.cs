@@ -30,4 +30,18 @@ public class WorkspaceService(IValidator<CreateWorkspaceCommand> validator, IWor
             .Select(x => new UserWorkspaceResult(x.WorkspaceId, x.Workspace.Name, x.Role))
             .ToList();
     }
+
+    public async Task<UserWorkspaceResult> GetUserWorkspaceAsync(int userId, int workspaceId, CancellationToken ct)
+    {
+        var role = await GetRoleOrThrowAsync(userId, workspaceId, ct);
+        var workspace = await workspaceRepository.GetWorkspaceAsync(workspaceId, ct)
+                        ?? throw AppException.NotFound("Workspace not found.");
+
+        return new UserWorkspaceResult(workspace.Id, workspace.Name, role);
+    }
+
+    private async Task<WorkspaceRole> GetRoleOrThrowAsync(int userId, int workspaceId, CancellationToken ct)
+        => await workspaceRepository.GetUserWorkspaceRoleAsync(userId, workspaceId, ct)
+           ?? throw AppException.NotFound("Workspace not found.");
+
 }

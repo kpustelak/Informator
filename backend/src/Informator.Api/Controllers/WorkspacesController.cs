@@ -26,5 +26,12 @@ public sealed class WorkspacesController(WorkspaceService workspaceService) : Co
 
         return await workspaceService.ListWorkspacesAsync(userId, ct);
     }
+
+    [HttpGet("{id:int}")]
+    public async Task<ActionResult<UserWorkspaceResult>> Get(int id, CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue("Id"), out int userId)) return StatusCode(StatusCodes.Status401Unauthorized);
+        return await workspaceService.GetUserWorkspaceAsync(userId, id, ct);
+    }
 }
 
