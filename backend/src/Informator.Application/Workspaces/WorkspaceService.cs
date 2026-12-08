@@ -40,6 +40,17 @@ public class WorkspaceService(IValidator<CreateWorkspaceCommand> validator, IWor
         return new UserWorkspaceResult(workspace.Id, workspace.Name, role);
     }
 
+    public async Task DeleteUserWorkspaceAsync(int userId, int workspaceId, CancellationToken ct)
+    {
+        var role = await GetRoleOrThrowAsync(userId, workspaceId, ct);
+        if (role != WorkspaceRole.Admin) throw AppException.Forbidden("Only workspace admin can delete the workspace.");
+
+        var workspace = await workspaceRepository.GetWorkspaceAsync(workspaceId, ct)
+                        ?? throw AppException.NotFound("Workspace not found.");
+        workspaceRepository.DeleteWorkspace(workspace);
+        await workspaceRepository.SaveChangesAsync(ct);
+    }
+
     private async Task<WorkspaceRole> GetRoleOrThrowAsync(int userId, int workspaceId, CancellationToken ct)
         => await workspaceRepository.GetUserWorkspaceRoleAsync(userId, workspaceId, ct)
            ?? throw AppException.NotFound("Workspace not found.");

@@ -33,5 +33,13 @@ public sealed class WorkspacesController(WorkspaceService workspaceService) : Co
         if (!int.TryParse(User.FindFirstValue("Id"), out int userId)) return StatusCode(StatusCodes.Status401Unauthorized);
         return await workspaceService.GetUserWorkspaceAsync(userId, id, ct);
     }
+
+    [HttpDelete("{id:int}")]
+    public async Task<IActionResult> Delete(int id, CancellationToken ct)
+    {
+        if (!int.TryParse(User.FindFirstValue("Id"), out int userId)) return StatusCode(StatusCodes.Status401Unauthorized);
+        await workspaceService.DeleteUserWorkspaceAsync(userId, id, ct);
+        return NoContent();
+    }
 }
 
