@@ -8,6 +8,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<Workspace> Workspaces => Set<Workspace>();
     public DbSet<UserWorkspaceRole> UserWorkspaceRoles => Set<UserWorkspaceRole>();
+    public DbSet<Page> Pages => Set<Page>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -27,5 +28,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             e.HasIndex(x => new { x.UserId, x.WorkspaceId }).IsUnique();
             e.Property(x => x.Role).HasConversion<string>().HasMaxLength(20);
         });
+
+        modelBuilder.Entity<Page>(e =>
+        {
+            e.HasIndex(x => x.Id).IsUnique();
+            e.Property(x => x.Title).HasMaxLength(254).IsRequired();
+            e.Property(x => x.Description).HasMaxLength(254);
+            e.Property(x => x.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            e.Property(x => x.UpdatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP");
+            e.Property(x => x.Slug).HasMaxLength(254);
+        })
     }
 }
